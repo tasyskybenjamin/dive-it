@@ -1,0 +1,10 @@
+{
+  "name": "ai-data-assistant",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "mvp": "node dive-bff-example/mvp-server.mjs",
+    "mvp:moltbot": "bash scripts/start-mvp-with-moltbot.sh",
+    "bff": "node dive-bff-example/server.mjs"
+  }
+}

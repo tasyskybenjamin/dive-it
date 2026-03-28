@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dive Deep</title>
+  <style>
+    body { width: 340px; margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; color: #1f2937; }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    p { margin: 0 0 10px; color: #6b7280; font-size: 12px; }
+    h2 { font-size: 12px; margin: 12px 0 6px; color: #374151; }
+    pre {
+      margin: 0 0 10px; padding: 10px; background: #0f172a; color: #e2e8f0;
+      border-radius: 8px; font-size: 10px; white-space: pre-wrap; word-break: break-all;
+      max-height: 160px; overflow: auto;
+    }
+    pre.reply { background: #1e293b; max-height: 200px; }
+    .err { color: #dc2626; font-size: 11px; margin: 0 0 8px; white-space: pre-wrap; }
+    button {
+      width: 100%; padding: 8px; border-radius: 8px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #4f6ef7, #7c3aed); color: #fff; font-weight: 600; font-size: 12px;
+    }
+    button.secondary { background: #f3f4f6; color: #374151; margin-top: 6px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .empty { font-size: 12px; color: #9ca3af; }
+    a.opts { display: inline-block; font-size: 11px; color: #4f6ef7; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <a class="opts" href="#" id="open-opts">打开设置（BFF 地址）</a>
+  <h1>Dive Deep</h1>
+  <p>划词后可选 <strong>复制原文</strong>（仅剪贴板）或 <strong>Dive it</strong>。若 ByteString 报错，请到设置里<strong>手打</strong> URL 再保存。</p>
+
+  <h2>模型回复</h2>
+  <div id="err" class="err" hidden></div>
+  <pre id="reply" class="reply empty">暂无回复</pre>
+  <button id="copy-reply" type="button" class="secondary" disabled>复制模型回复</button>
+
+  <h2>请求 JSON</h2>
+  <pre id="out" class="empty">暂无数据</pre>
+  <button id="copy" type="button" disabled>复制 JSON</button>
+  <script src="popup.js"></script>
+</body>
+</html>

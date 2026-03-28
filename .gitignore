@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+*.pem
+node_modules/
+.cursor/
+*.log
+npm-debug.log*
+
+# 由 scripts/pack-dive-it-dist.sh 生成的发布快照（单独推 dive-it 时用）
+/dist/

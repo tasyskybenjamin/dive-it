@@ -1,0 +1,4 @@
+本目录为 A2UI 项目的完整快照（由 A2UI/scripts/pack-dive-it-dist.sh 生成）。
+已排除: .git, 顶层 dist/, node_modules, .env, .cursor 等。
+开发与 PRD 主路径见 ai-data-assistant/。
+远程约定: https://github.com/tasyskybenjamin/dive-it.git

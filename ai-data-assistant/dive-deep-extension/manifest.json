@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Dive Deep · 划词挖掘",
+  "version": "0.2.6",
+  "description": "划词 + 问题 → JSON；可选 POST 到自有 BFF。",
+  "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "Dive Deep",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/buildPayload.js", "src/content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

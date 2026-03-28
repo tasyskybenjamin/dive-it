@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 数据分析助手 · Ant Design X MVP</title>
+  <link rel="preconnect" href="https://esm.sh" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <style>
+    html, body, #root { height: 100%; margin: 0; }
+    body { background: #f5f7fb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .app-wrap { height: 100%; display: grid; grid-template-columns: 420px 1fr; gap: 12px; padding: 12px; box-sizing: border-box; }
+    .pane { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+    .left-scroll { height: calc(100% - 56px); overflow: auto; padding: 14px; box-sizing: border-box; }
+    .ctx-p { font-size: 13px; line-height: 1.8; color: #334155; margin: 0 0 12px; user-select: text; }
+    .selection-bar { position: sticky; top: 0; z-index: 2; margin-bottom: 10px; padding: 10px; border: 1px solid #dbeafe; background: #eff6ff; border-radius: 10px; }
+    .chat-col { height: 100%; display: flex; flex-direction: column; }
+    .bubble-scroll { flex: 1; overflow: auto; padding: 14px; }
+    .sender-wrap { padding: 12px; border-top: 1px solid #f0f0f0; }
+    .meta-block { margin-top: 8px; font-size: 11px; color: #94a3b8; white-space: pre-wrap; }
+    @media (max-width: 980px) {
+      .app-wrap { grid-template-columns: 1fr; grid-template-rows: 42% 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module">
+    import React, { useMemo, useRef, useState, useEffect } from "https://esm.sh/react@18.3.1";
+    import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
+    import htm from "https://esm.sh/htm@3.1.1";
+    import { App, Button, Card, Space, Tag, Typography } from "https://esm.sh/antd@5.27.0";
+    import { Bubble, Sender, Prompts, Welcome } from "https://esm.sh/@ant-design/x@2.4.0?deps=react@18.3.1,react-dom@18.3.1,antd@5.27.0";
+
+    const html = htm.bind(React.createElement);
+    const { Title, Text, Paragraph } = Typography;
+
+    const QUICK = [
+      { key: "q1", label: "为什么昨天成本涨了 20%？", text: "为什么昨天成本涨了20%？" },
+      { key: "q2", label: "按产品线拆解成本", text: "请按产品线拆解最近一周的成本变化，并给建议。" },
+      { key: "q3", label: "聚焦异常事件", text: "只看异常事件，告诉我最可能的两条根因。" }
+    ];
+
+    const DEMO_CONTEXT = [
+      "03-26 天云科技 计算实例规格升级，资源成本较前一日上升 20.38%。",
+      "03-25 华东区域新增对象存储桶，存储成本占比提升至 29.1%。",
+      "当前总成本 ¥75,920，较上期增加 ¥12,847。"
+    ];
+
+    function buildDivePayload(inputText, selectedText) {
+      const s = (selectedText || "").trim();
+      const q = (inputText || "").trim();
+      return {
+        schema: "dive-deep/v1",
+        selection: s || q,
+        question: q || "请解释该数据变化的原因，并给出可执行建议",
+        page: {
+          title: "AI 数据分析助手 · AntX MVP",
+          url: location.href
+        },
+        rowContext: {
+          tenant: "天云科技",
+          period: "2025-03-01~2025-03-27"
+        },
+        user: { source: "prototype-antx-mvp" }
+      };
+    }
+
+    function markdownToSimpleHtml(text) {
+      const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      return esc(String(text || ""))
+        .replace(/^###\s+(.+)$/gm, "<h4>$1</h4>")
+        .replace(/^##\s+(.+)$/gm, "<h3>$1</h3>")
+        .replace(/^#\s+(.+)$/gm, "<h2>$1</h2>")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n---+\n/g, "<hr/>")
+        .replace(/\n/g, "<br/>");
+    }
+
+    function AntxMvpApp() {
+      const [messages, setMessages] = useState([
+        { id: "w1", role: "assistant", content: "你好，我是 AI 数据分析助手。你可以直接提问，或先在左侧选中文本再 Dive。" }
+      ]);
+      const [selectedText, setSelectedText] = useState("");
+      const [sending, setSending] = useState(false);
+      const [draft, setDraft] = useState("");
+      const scrollerRef = useRef(null);
+
+      const promptItems = useMemo(() => QUICK.map((q) => ({ key: q.key, description: q.label })), []);
+
+      useEffect(() => {
+        if (!scrollerRef.current) return;
+        scrollerRef.current.scrollTop = scrollerRef.current.scrollHeight;
+      }, [messages, sending]);
+
+      function onSelectionChange() {
+        const t = String(window.getSelection()?.toString() || "").trim();
+        setSelectedText(t.length > 800 ? t.slice(0, 800) : t);
+      }
+
+      async function sendDive(inputText) {
+        const msg = String(inputText || "").trim();
+        if (!msg && !selectedText) return;
+        const payload = buildDivePayload(msg, selectedText);
+        const userDisplay = msg || `请分析划词内容：${selectedText}`;
+
+        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "user", content: userDisplay }]);
+        setSending(true);
+        setDraft("");
+
+        try {
+          const r = await fetch("/dive", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data?.error || `HTTP ${r.status}`);
+
+          const meta = [
+            data?.via ? `via: ${data.via}` : "",
+            data?.request_id ? `request_id: ${data.request_id}` : "",
+            Array.isArray(data?.sources) ? `tools: ${data.sources.map((s) => s.tool).join(", ")}` : ""
+          ].filter(Boolean).join("\n");
+
+          const body = String(data?.reply || "").trim() || "（无返回内容）";
+          const final = meta ? `${body}\n\n---\n${meta}` : body;
+          setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: final }]);
+        } catch (e) {
+          setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: `请求失败：${String(e?.message || e)}` }]);
+        } finally {
+          setSending(false);
+        }
+      }
+
+      return html`
+        <div className="app-wrap" onMouseUp=${onSelectionChange}>
+          <div className="pane">
+            <div style=${{ padding: "14px 14px 0", borderBottom: "1px solid #f1f5f9" }}>
+              <${Title} level=${4} style=${{ margin: 0 }}>数据上下文（可划词）<//>
+              <${Paragraph} type="secondary" style=${{ marginTop: 6 }}>
+                选中左侧任意文本后，可以点击“Dive 划词”直接发起分析。
+              <//>
+            </div>
+            <div className="left-scroll">
+              ${selectedText ? html`
+                <div className="selection-bar">
+                  <${Text} strong>已选：</${Text}> ${selectedText}
+                  <div style=${{ marginTop: 8 }}>
+                    <${Space}>
+                      <${Button} size="small" onClick=${() => navigator.clipboard.writeText(selectedText)}>复制原文<//>
+                      <${Button} size="small" type="primary" onClick=${() => sendDive("")}>Dive 划词<//>
+                      <${Button} size="small" onClick=${() => setSelectedText("")}>清除<//>
+                    <//>
+                  </div>
+                </div>` : null}
+
+              ${DEMO_CONTEXT.map((line, idx) => html`<p key=${idx} className="ctx-p">${line}</p>`)}
+              <${Card} size="small" title="提示" style=${{ marginTop: 10 }}>
+                <${Space} direction="vertical" size=${6}>
+                  <${Tag} color="blue">MVP 模式</${Tag}>
+                  <${Text} type="secondary">该页面请求同源 <code>/dive</code>，请用 <code>npm run mvp</code> 启动。</${Text}>
+                <//>
+              <//>
+            </div>
+          </div>
+
+          <div className="pane chat-col">
+            <div style=${{ padding: 14, borderBottom: "1px solid #f1f5f9" }}>
+              <${Welcome}
+                variant="borderless"
+                title="AI 数据分析助手"
+                description="基于 Ant Design X 的交互展示，后端连接 Moltbot BFF。"
+              />
+              <${Prompts}
+                title="快捷问题"
+                items=${promptItems}
+                wrap
+                onItemClick=${(item) => {
+                  const hit = QUICK.find((q) => q.key === item.key);
+                  if (hit) sendDive(hit.text);
+                }}
+              />
+            </div>
+
+            <div className="bubble-scroll" ref=${scrollerRef}>
+              <${Bubble.List}
+                items=${messages.map((m) => ({
+                  key: m.id,
+                  role: m.role,
+                  content: html`<div dangerouslySetInnerHTML=${{ __html: markdownToSimpleHtml(m.content) }} />`,
+                  typing: false
+                }))}
+                roles=${{
+                  assistant: { placement: "start" },
+                  user: { placement: "end" }
+                }}
+              />
+              ${sending ? html`<${Bubble} content="正在分析中..." typing />` : null}
+            </div>
+
+            <div className="sender-wrap">
+              <${Sender}
+                value=${draft}
+                loading=${sending}
+                placeholder="输入问题，或先在左侧划词后点击 Dive 划词"
+                onChange=${setDraft}
+                onSubmit=${(val) => sendDive(val)}
+                onCancel=${() => setSending(false)}
+              />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const root = createRoot(document.getElementById("root"));
+    root.render(html`<${App}><${AntxMvpApp} /><//>`);
+  </script>
+</body>
+</html>

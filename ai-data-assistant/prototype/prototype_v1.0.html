@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-dive-deep-embedded="1">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>云产品运营平台 · AI 数据分析助手 原型 v1.0</title>
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif; font-size: 14px; color: #1F2937; background: #EEF0F8; overflow: hidden; }
+
+    /* ===== DASHBOARD LAYOUT ===== */
+    .app { display: flex; height: 100vh; }
+
+    /* --- Sidebar --- */
+    .sidebar {
+      width: 220px; min-width: 220px; background: #1A1F35;
+      display: flex; flex-direction: column; padding: 0; overflow: hidden;
+      box-shadow: 2px 0 12px rgba(0,0,0,.18);
+      z-index: 10;
+    }
+    .sidebar-logo {
+      padding: 20px 20px 16px;
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .logo-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #4F6EF7, #7C3AED);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .logo-text { color: #fff; font-weight: 700; font-size: 14px; line-height: 1.3; }
+    .logo-sub { color: rgba(255,255,255,.4); font-size: 11px; }
+    .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .nav-group-label {
+      padding: 8px 20px 4px;
+      font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 20px; cursor: pointer;
+      color: rgba(255,255,255,.55); font-size: 13px;
+      border-left: 3px solid transparent;
+      transition: all .15s;
+    }
+    .nav-item:hover { color: rgba(255,255,255,.9); background: rgba(255,255,255,.05); }
+    .nav-item.active { color: #fff; background: rgba(79,110,247,.2); border-left-color: #4F6EF7; }
+    .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+    .nav-badge {
+      margin-left: auto; background: #EF4444; color: #fff;
+      border-radius: 20px; padding: 1px 6px; font-size: 10px; font-weight: 700;
+    }
+    .sidebar-user {
+      padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .user-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, #4F6EF7, #06B6D4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: #fff; font-weight: 700;
+    }
+    .user-info .name { color: rgba(255,255,255,.85); font-size: 12px; font-weight: 600; }
+    .user-info .role { color: rgba(255,255,255,.35); font-size: 11px; }
+
+    /* --- Main content --- */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      height: 56px; background: #fff; border-bottom: 1px solid #E5E7EB;
+      display: flex; align-items: center; padding: 0 24px; gap: 16px;
+      flex-shrink: 0;
+    }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6B7280; }
+    .breadcrumb .current { color: #1F2937; font-weight: 600; }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .date-badge {
+      background: #F3F4F6; border-radius: 6px; padding: 4px 10px;
+      font-size: 12px; color: #6B7280;
+    }
+    .topbar-icon {
+      width: 32px; height: 32px; border-radius: 8px; border: 1px solid #E5E7EB;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 15px; color: #6B7280;
+    }
+    .alert-dot { position: relative; }
+    .alert-dot::after {
+      content: ''; position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; border-radius: 50%; background: #EF4444;
+      border: 1.5px solid #fff;
+    }
+    .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    /* --- Metric Cards --- */
+    .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .metric-card {
+      background: #fff; border-radius: 12px; padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid #F3F4F6;
+      transition: box-shadow .2s;
+    }
+    .metric-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+    .metric-label { font-size: 12px; color: #9CA3AF; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .metric-value { font-size: 24px; font-weight: 700; color: #111827; line-height: 1; margin-bottom: 8px; }
+    .metric-change { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+    .up { color: #EF4444; } .down { color: #22C55E; } .neutral { color: #9CA3AF; }
+    .metric-icon { margin-left: auto; font-size: 20px; opacity: .6; }
+
+    /* --- Section header --- */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 8px; }
+    .section-title::before { content: ''; display: block; width: 4px; height: 16px; background: #4F6EF7; border-radius: 2px; }
+    .filter-row { display: flex; gap: 8px; align-items: center; }
+    .filter-btn {
+      padding: 5px 12px; border-radius: 6px; border: 1px solid #E5E7EB;
+      background: #fff; font-size: 12px; cursor: pointer; color: #6B7280;
+      transition: all .15s;
+    }
+    .filter-btn:hover, .filter-btn.active { background: #4F6EF7; color: #fff; border-color: #4F6EF7; }
+
+    /* --- Charts Row --- */
+    .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .chart-card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid #F3F4F6; }
+    .chart-area { height: 160px; position: relative; overflow: hidden; }
+    /* Fake chart lines */
+    .fake-chart { width: 100%; height: 100%; position: relative; }
+    .fake-chart svg { width: 100%; height: 100%; }
+
+    /* --- Cost Table --- */
+    .table-card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid #F3F4F6; overflow: hidden; }
+    .table-card table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table-card th { background: #F9FAFB; padding: 10px 16px; text-align: left; font-weight: 600; color: #6B7280; font-size: 12px; border-bottom: 1px solid #E5E7EB; }
+    .table-card td { padding: 12px 16px; border-bottom: 1px solid #F3F4F6; color: #374151; }
+    .table-card tr:last-child td { border-bottom: none; }
+    .table-card tr:hover td { background: #F9FAFB; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-red { background: #FEE2E2; color: #DC2626; }
+    .badge-yellow { background: #FEF3C7; color: #D97706; }
+    .badge-green { background: #DCFCE7; color: #16A34A; }
+    .badge-blue { background: #DBEAFE; color: #2563EB; }
+    .change-up { color: #EF4444; font-weight: 600; }
+    .change-down { color: #22C55E; font-weight: 600; }
+    .progress-bar { height: 4px; background: #E5E7EB; border-radius: 2px; overflow: hidden; width: 80px; }
+    .progress-fill { height: 100%; border-radius: 2px; }
+
+    /* ========== AI WIDGET ========== */
+    #ai-widget { position: fixed; bottom: 28px; right: 28px; z-index: 1000; }
+
+    /* Bubble Button */
+    #bubble-btn {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #4F6EF7 0%, #7C3AED 100%);
+      box-shadow: 0 4px 20px rgba(79,110,247,.5);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border: none; outline: none;
+      transition: all .3s cubic-bezier(.34,1.56,.64,1);
+      position: relative;
+      animation: bubble-pop .6s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes bubble-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    #bubble-btn:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(79,110,247,.6); }
+    #bubble-btn:active { transform: scale(.95); }
+    #bubble-btn .icon-chat { font-size: 22px; color: #fff; transition: all .3s; }
+    #bubble-btn .icon-close { font-size: 20px; color: #fff; display: none; }
+    #bubble-btn.open .icon-chat { display: none; }
+    #bubble-btn.open .icon-close { display: block; }
+    .bubble-pulse {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: rgba(79,110,247,.4);
+      animation: pulse 2.5s ease-out infinite;
+    }
+    @keyframes pulse { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.7); opacity: 0; } }
+
+    /* Chat Panel */
+    #chat-panel {
+      position: absolute; bottom: 68px; right: 0;
+      width: 380px; height: 580px;
+      background: #fff; border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.18), 0 4px 16px rgba(0,0,0,.1);
+      display: flex; flex-direction: column; overflow: hidden;
+      transform-origin: bottom right;
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
+      transform: scale(0) translateY(8px);
+      opacity: 0; pointer-events: none;
+    }
+    #chat-panel.open {
+      transform: scale(1) translateY(0);
+      opacity: 1; pointer-events: all;
+    }
+
+    /* Chat Header */
+    .chat-header {
+      padding: 16px 18px; 
+      background: linear-gradient(135deg, #4F6EF7 0%, #6366F1 100%);
+      display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .chat-avatar {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: rgba(255,255,255,.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .chat-title { flex: 1; }
+    .chat-title .name { color: #fff; font-weight: 700; font-size: 14px; }
+    .chat-title .status {
+      color: rgba(255,255,255,.75); font-size: 11px;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #4ADE80; display: inline-block;
+    }
+    .chat-actions { display: flex; gap: 6px; }
+    .chat-action-btn {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,.15); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,.8); font-size: 14px;
+      transition: background .15s;
+    }
+    .chat-action-btn:hover { background: rgba(255,255,255,.25); }
+
+    /* Messages Area */
+    #messages {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+      scroll-behavior: smooth;
+    }
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 2px; }
+
+    /* Welcome message */
+    .welcome-msg {
+      text-align: center; padding: 8px 0 4px;
+    }
+    .welcome-msg .welcome-icon { font-size: 32px; margin-bottom: 8px; }
+    .welcome-msg .welcome-title { font-weight: 700; color: #111827; font-size: 15px; margin-bottom: 4px; }
+    .welcome-msg .welcome-sub { color: #9CA3AF; font-size: 12px; line-height: 1.5; }
+
+    /* Message bubbles */
+    .msg { display: flex; gap: 8px; align-items: flex-end; }
+    .msg.user { flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .msg-avatar.ai { background: linear-gradient(135deg, #4F6EF7, #7C3AED); color: #fff; }
+    .msg-avatar.user { background: #E0E7FF; color: #4F6EF7; }
+    .msg-bubble {
+      max-width: 78%; padding: 10px 14px; border-radius: 12px;
+      font-size: 13px; line-height: 1.6; word-break: break-word;
+    }
+    .msg.user .msg-bubble {
+      background: #4F6EF7; color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai .msg-bubble {
+      background: #F3F4F6; color: #1F2937;
+      border-bottom-left-radius: 4px;
+    }
+    .msg-time { font-size: 10px; color: #D1D5DB; margin: 2px 4px 0; align-self: flex-end; }
+
+    /* Tool call card */
+    .tool-call {
+      background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px;
+      padding: 8px 12px; margin: 4px 0; font-size: 12px; color: #3B82F6;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .tool-spinner {
+      width: 12px; height: 12px; border: 2px solid #BFDBFE;
+      border-top-color: #3B82F6; border-radius: 50%;
+      animation: spin .6s linear infinite; flex-shrink: 0;
+    }
+    .tool-done { color: #22C55E; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Typing indicator */
+    .typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 2px; }
+    .typing-dots span {
+      width: 6px; height: 6px; border-radius: 50%; background: #9CA3AF;
+      animation: typing-bounce .8s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: .15s; }
+    .typing-dots span:nth-child(3) { animation-delay: .3s; }
+    @keyframes typing-bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* AI response formatting */
+    .ai-resp strong { font-weight: 700; color: #111827; }
+    .ai-resp em { color: #6B7280; font-style: normal; font-size: 12px; }
+    .ai-resp .resp-summary {
+      font-size: 13px; color: #374151; margin-bottom: 12px; line-height: 1.6;
+    }
+    .ai-resp .cause-item {
+      background: #fff; border: 1px solid #E5E7EB; border-radius: 8px;
+      padding: 10px 12px; margin: 6px 0;
+      border-left: 3px solid #E5E7EB;
+      font-size: 12px; color: #374151; line-height: 1.5;
+    }
+    .ai-resp .cause-item.sev-high { border-left-color: #EF4444; }
+    .ai-resp .cause-item.sev-mid { border-left-color: #F59E0B; }
+    .ai-resp .cause-item.sev-low { border-left-color: #3B82F6; }
+    .cause-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+    .cause-data { color: #6B7280; font-size: 11px; margin-top: 4px; }
+    .cause-pct { font-weight: 700; }
+    .sev-high .cause-pct { color: #EF4444; }
+    .sev-mid .cause-pct { color: #F59E0B; }
+    .sev-low .cause-pct { color: #3B82F6; }
+    .ai-resp .resp-tip {
+      background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px;
+      padding: 8px 12px; margin-top: 8px; font-size: 12px; color: #15803D;
+      display: flex; align-items: flex-start; gap: 6px;
+    }
+    .resp-divider { border: none; border-top: 1px solid #E5E7EB; margin: 10px 0; }
+
+    /* MVP BFF：模型常返回 Markdown */
+    .resp-markdown {
+      font-size: 13px; color: #374151; line-height: 1.65;
+    }
+    .resp-markdown h3.md-h {
+      font-size: 15px; font-weight: 700; color: #111827; margin: 14px 0 8px;
+      border-bottom: 1px solid #E5E7EB; padding-bottom: 4px;
+    }
+    .resp-markdown h3.md-h:first-child { margin-top: 0; }
+    .resp-markdown h4.md-h {
+      font-size: 13px; font-weight: 700; color: #1F2937; margin: 12px 0 6px;
+    }
+    .resp-markdown .md-p { margin: 0 0 10px; }
+    .resp-markdown .md-p:last-child { margin-bottom: 0; }
+    .resp-markdown hr.md-hr { border: none; border-top: 1px solid #E5E7EB; margin: 12px 0; }
+    .resp-markdown ul.md-list, .resp-markdown ol.md-list {
+      margin: 0 0 10px; padding-left: 1.35em;
+    }
+    .resp-markdown li.md-li { margin: 4px 0; }
+    .resp-markdown table.md-table {
+      width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0 12px;
+      border: 1px solid #E5E7EB; border-radius: 8px; overflow: hidden;
+    }
+    .resp-markdown table.md-table th,
+    .resp-markdown table.md-table td {
+      border: 1px solid #E5E7EB; padding: 8px 10px; text-align: left; vertical-align: top;
+    }
+    .resp-markdown table.md-table th {
+      background: #F9FAFB; font-weight: 600; color: #374151;
+    }
+    .resp-markdown table.md-table tr:nth-child(even) td { background: #FAFAFA; }
+    .bff-meta-details {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid #E5E7EB;
+      font-size: 11px; color: #94A3B8;
+    }
+    .bff-meta-details summary {
+      cursor: pointer; user-select: none; color: #64748B; font-weight: 500;
+    }
+    .bff-meta-details summary:hover { color: #475569; }
+    .bff-meta-details .bff-meta-body {
+      margin-top: 6px; font-family: ui-monospace, monospace; font-size: 10px; line-height: 1.5;
+      word-break: break-all; white-space: pre-wrap;
+    }
+    .msg-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .msg-action-btn {
+      padding: 4px 10px; border-radius: 6px; background: #F3F4F6;
+      border: 1px solid #E5E7EB; font-size: 11px; color: #6B7280;
+      cursor: pointer; transition: all .15s;
+    }
+    .msg-action-btn:hover { background: #E0E7FF; color: #4F6EF7; border-color: #C7D2FE; }
+
+    /* Quick Prompts */
+    #quick-prompts {
+      padding: 4px 16px 12px; flex-shrink: 0;
+      border-top: 1px solid #F3F4F6;
+    }
+    .qp-label { font-size: 11px; color: #9CA3AF; margin-bottom: 8px; }
+    .qp-list { display: flex; flex-direction: column; gap: 6px; }
+    .qp-item {
+      padding: 8px 12px; background: #F9FAFB; border: 1px solid #E5E7EB;
+      border-radius: 8px; cursor: pointer; font-size: 12px; color: #374151;
+      display: flex; align-items: center; gap: 8px;
+      transition: all .15s;
+    }
+    .qp-item:hover { background: #EEF2FF; border-color: #C7D2FE; color: #4F6EF7; }
+    .qp-icon { font-size: 14px; }
+
+    /* Input Area */
+    .chat-input-area {
+      padding: 12px 14px; border-top: 1px solid #F3F4F6;
+      background: #fff; flex-shrink: 0;
+    }
+    .input-wrap {
+      display: flex; align-items: flex-end; gap: 8px;
+      background: #F9FAFB; border: 1.5px solid #E5E7EB;
+      border-radius: 12px; padding: 8px 10px;
+      transition: border-color .2s;
+    }
+    .input-wrap:focus-within { border-color: #4F6EF7; background: #fff; }
+    #msg-input {
+      flex: 1; border: none; background: transparent; outline: none;
+      font-size: 13px; color: #1F2937; resize: none;
+      max-height: 80px; line-height: 1.5;
+      font-family: inherit;
+    }
+    #msg-input::placeholder { color: #9CA3AF; }
+    #send-btn {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      background: #4F6EF7; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 14px; transition: all .15s;
+    }
+    #send-btn:hover { background: #4338CA; }
+    #send-btn:disabled { background: #E5E7EB; color: #9CA3AF; cursor: not-allowed; }
+    .input-hint { font-size: 11px; color: #D1D5DB; margin-top: 6px; text-align: center; }
+
+    /* ===== FOCUS MODE ===== */
+    .sandbox-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      z-index: 999; pointer-events: none;
+      opacity: 0; transition: opacity .3s;
+    }
+    body.focus-mode .sandbox-overlay { opacity: 1; }
+    body.focus-mode #ai-widget { z-index: 1001; }
+    .focus-highlight { position: relative; z-index: 1001; }
+
+    /* ===== SCROLL BEHAVIOR ===== */
+    .content::-webkit-scrollbar { width: 6px; }
+    .content::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+
+    /* ===== ANIMATIONS ===== */
+    .fade-in { animation: fadeIn .3s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .msg { animation: msgIn .25s ease both; }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+
+    /* ===== DIVE DEEP (划词 Demo) ===== */
+    #dive-bar {
+      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+      z-index: 900; width: min(92vw, 400px);
+      padding: 12px 14px; background: #1F2937; color: #fff;
+      border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
+      font-size: 13px; border: 1px solid rgba(255,255,255,.12);
+    }
+    #dive-bar[hidden] { display: none !important; }
+    .dive-bar-head {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    #dive-bar-text {
+      flex: 1; min-width: 0; color: rgba(255,255,255,.88);
+      font-size: 12px; line-height: 1.35;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #dive-prompt-input {
+      width: 100%; margin-bottom: 10px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08);
+      color: #fff; font-size: 13px; font-family: inherit; outline: none;
+      box-sizing: border-box;
+    }
+    #dive-prompt-input::placeholder { color: rgba(255,255,255,.4); }
+    #dive-prompt-input:focus {
+      border-color: #818CF8; background: rgba(255,255,255,.12);
+    }
+    .dive-bar-actions {
+      display: flex; align-items: center; gap: 8px;
+    }
+    #dive-bar .dive-copy-plain {
+      flex-shrink: 0; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.28); cursor: pointer;
+      font-size: 12px; font-weight: 600; background: rgba(255,255,255,.08);
+      color: rgba(255,255,255,.92); font-family: inherit;
+    }
+    #dive-bar .dive-copy-plain:hover { background: rgba(255,255,255,.14); }
+    #dive-bar .dive-go {
+      flex: 1; padding: 10px 14px; border-radius: 10px;
+      border: none; cursor: pointer; font-size: 13px; font-weight: 700;
+      background: linear-gradient(135deg, #4F6EF7, #7C3AED); color: #fff;
+      letter-spacing: .02em;
+    }
+    #dive-bar .dive-go:hover { filter: brightness(1.08); }
+    #dive-bar .dive-go:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+    #dive-bar .dive-dismiss {
+      flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px;
+      border: none; cursor: pointer; background: rgba(255,255,255,.1); color: #fff;
+      font-size: 16px; line-height: 1;
+    }
+    #dive-bar .dive-dismiss:hover { background: rgba(255,255,255,.18); }
+    .payload-details {
+      background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 12px; font-size: 12px;
+    }
+    .payload-details summary {
+      cursor: pointer; font-weight: 600; color: #475569;
+      user-select: none;
+    }
+    .json-pre {
+      margin: 8px 0 0; padding: 10px; background: #1E293B; color: #E2E8F0;
+      border-radius: 6px; font-size: 10px; line-height: 1.45;
+      overflow: auto; max-height: 220px; white-space: pre-wrap; word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">☁</div>
+      <div>
+        <div class="logo-text">云产品运营</div>
+        <div class="logo-sub">Operations Platform</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group-label">监控概览</div>
+      <div class="nav-item"><span class="nav-icon">📊</span>数据总览</div>
+      <div class="nav-item active"><span class="nav-icon">💰</span>成本分析</div>
+      <div class="nav-item"><span class="nav-icon">📈</span>用量监控</div>
+
+      <div class="nav-group-label" style="margin-top:8px">运营管理</div>
+      <div class="nav-item"><span class="nav-icon">🏢</span>租户管理</div>
+      <div class="nav-item"><span class="nav-icon">📦</span>产品线</div>
+      <div class="nav-item"><span class="nav-icon">⚙️</span>配置中心</div>
+
+      <div class="nav-group-label" style="margin-top:8px">告警运维</div>
+      <div class="nav-item"><span class="nav-icon">🔔</span>告警中心 <span class="nav-badge">3</span></div>
+      <div class="nav-item"><span class="nav-icon">📋</span>操作日志</div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">李</div>
+      <div class="user-info">
+        <div class="name">李明 · 运营负责人</div>
+        <div class="role">管理员</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span>运营平台</span>
+        <span>/</span>
+        <span class="current">成本分析</span>
+      </div>
+      <div class="topbar-right">
+        <div class="date-badge">📅 2026-03-27 周五</div>
+        <div class="topbar-icon alert-dot">🔔</div>
+        <div class="topbar-icon">⚙️</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- Metric Cards -->
+      <div class="metrics-row">
+        <div class="metric-card" style="border-top: 3px solid #EF4444;">
+          <div class="metric-label"><span>昨日总成本</span><span class="metric-icon">💰</span></div>
+          <div class="metric-value">¥75,920</div>
+          <div class="metric-change up">↑ 20.3% 较前日 <span style="color:#9CA3AF;font-weight:400">（环比+¥12,847）</span></div>
+        </div>
+        <div class="metric-card" style="border-top: 3px solid #4F6EF7;">
+          <div class="metric-label"><span>本月累计成本</span><span class="metric-icon">📊</span></div>
+          <div class="metric-value">¥1.82M</div>
+          <div class="metric-change up">↑ 8.5% 较上月同期</div>
+        </div>
+        <div class="metric-card" style="border-top: 3px solid #22C55E;">
+          <div class="metric-label"><span>活跃租户数</span><span class="metric-icon">🏢</span></div>
+          <div class="metric-value">147</div>
+          <div class="metric-change down">↓ 2 较昨日</div>
+        </div>
+        <div class="metric-card" style="border-top: 3px solid #F59E0B;">
+          <div class="metric-label"><span>成本告警</span><span class="metric-icon">⚠️</span></div>
+          <div class="metric-value">3</div>
+          <div class="metric-change up">↑ 2 较昨日</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="section-header">
+            <div class="section-title">近 7 日成本趋势</div>
+            <div class="filter-row">
+              <button class="filter-btn active">7天</button>
+              <button class="filter-btn">30天</button>
+            </div>
+          </div>
+          <div class="chart-area">
+            <svg viewBox="0 0 600 140" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4F6EF7" stop-opacity=".25"/>
+                  <stop offset="100%" stop-color="#4F6EF7" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="35" x2="600" y2="35" stroke="#F3F4F6" stroke-width="1"/>
+              <line x1="0" y1="70" x2="600" y2="70" stroke="#F3F4F6" stroke-width="1"/>
+              <line x1="0" y1="105" x2="600" y2="105" stroke="#F3F4F6" stroke-width="1"/>
+              <!-- Area fill -->
+              <path d="M0,95 L85,88 L170,82 L255,78 L340,85 L425,75 L510,30 L600,30 L600,130 L0,130 Z" fill="url(#grad)"/>
+              <!-- Line -->
+              <polyline points="0,95 85,88 170,82 255,78 340,85 425,75 510,30 600,30" fill="none" stroke="#4F6EF7" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- Anomaly dot -->
+              <circle cx="510" cy="30" r="5" fill="#EF4444" stroke="#fff" stroke-width="2"/>
+              <text x="510" y="20" text-anchor="middle" fill="#EF4444" font-size="10">+20%↑</text>
+              <!-- Date labels -->
+              <text x="0" y="130" fill="#9CA3AF" font-size="9">3/21</text>
+              <text x="85" y="130" fill="#9CA3AF" font-size="9">3/22</text>
+              <text x="170" y="130" fill="#9CA3AF" font-size="9">3/23</text>
+              <text x="255" y="130" fill="#9CA3AF" font-size="9">3/24</text>
+              <text x="340" y="130" fill="#9CA3AF" font-size="9">3/25</text>
+              <text x="425" y="130" fill="#9CA3AF" font-size="9">3/26</text>
+              <text x="510" y="130" fill="#EF4444" font-size="9" font-weight="bold">3/27</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="section-header" style="margin-bottom:12px;">
+            <div class="section-title">产品线占比</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <span style="color:#374151;">☁ 云计算 ECS</span>
+                <span style="font-weight:700;color:#4F6EF7;">51%</span>
+              </div>
+              <div class="progress-bar" style="width:100%"><div class="progress-fill" style="width:51%;background:#4F6EF7;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <span style="color:#374151;">🗄 对象存储 OSS</span>
+                <span style="font-weight:700;color:#22C55E;">22%</span>
+              </div>
+              <div class="progress-bar" style="width:100%"><div class="progress-fill" style="width:22%;background:#22C55E;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <span style="color:#374151;">🗃 数据库 RDS</span>
+                <span style="font-weight:700;color:#F59E0B;">17%</span>
+              </div>
+              <div class="progress-bar" style="width:100%"><div class="progress-fill" style="width:17%;background:#F59E0B;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <span style="color:#374151;">🌐 网络带宽</span>
+                <span style="font-weight:700;color:#A78BFA;">10%</span>
+              </div>
+              <div class="progress-bar" style="width:100%"><div class="progress-fill" style="width:10%;background:#A78BFA;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cost Table -->
+      <div class="section-header">
+        <div class="section-title">租户成本明细（昨日 TOP 10）</div>
+        <div class="filter-row">
+          <button class="filter-btn active">按成本排序</button>
+          <button class="filter-btn">按涨幅排序</button>
+          <button class="filter-btn">导出</button>
+        </div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>租户名称</th>
+              <th>昨日成本</th>
+              <th>环比变化</th>
+              <th>成本占比</th>
+              <th>主要产品</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>天云科技</strong></td>
+              <td><strong style="color:#EF4444">¥22,340</strong></td>
+              <td class="change-up">↑ 185.3%</td>
+              <td><div class="progress-bar"><div class="progress-fill" style="width:75%;background:#EF4444;"></div></div></td>
+              <td><span class="badge badge-blue">ECS</span></td>
+              <td><span class="badge badge-red">⚠ 异常</span></td>
+            </tr>
+            <tr>
+              <td>星际传媒</td>
+              <td>¥8,960</td>
+              <td class="change-up">↑ 5.2%</td>
+              <td><div class="progress-bar"><div class="progress-fill" style="width:30%;background:#4F6EF7;"></div></div></td>
+              <td><span class="badge badge-blue">OSS</span></td>
+              <td><span class="badge badge-green">正常</span></td>
+            </tr>
+            <tr>
+              <td>远航金融</td>
+              <td>¥7,210</td>
+              <td class="change-down">↓ 2.1%</td>
+              <td><div class="progress-bar"><div class="progress-fill" style="width:24%;background:#4F6EF7;"></div></div></td>
+              <td><span class="badge badge-blue">RDS</span></td>
+              <td><span class="badge badge-green">正常</span></td>
+            </tr>
+            <tr>
+              <td>未来物联</td>
+              <td>¥5,880</td>
+              <td class="change-up">↑ 12.4%</td>
+              <td><div class="progress-bar"><div class="progress-fill" style="width:20%;background:#F59E0B;"></div></div></td>
+              <td><span class="badge badge-blue">ECS</span></td>
+              <td><span class="badge badge-yellow">关注</span></td>
+            </tr>
+            <tr>
+              <td>智慧城市集团</td>
+              <td>¥4,430</td>
+              <td class="neutral">— 0.0%</td>
+              <td><div class="progress-bar"><div class="progress-fill" style="width:15%;background:#4F6EF7;"></div></div></td>
+              <td><span class="badge badge-blue">CDN</span></td>
+              <td><span class="badge badge-green">正常</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DIVE: 划词后弹窗：输入 Prompt → Dive it（无后端 Demo） ===== -->
+<div id="dive-bar" hidden>
+  <div class="dive-bar-head">
+    <span id="dive-bar-text"></span>
+    <button type="button" class="dive-dismiss" onclick="hideDiveBar()" title="关闭">✕</button>
+  </div>
+  <input type="text" id="dive-prompt-input" placeholder="要分析时再输入；仅复制可点「复制原文」" autocomplete="off" onkeydown="handleDivePromptKey(event)" />
+  <div class="dive-bar-actions">
+    <button type="button" class="dive-copy-plain" onclick="copyDiveSelectionOnly()" title="只复制划选文字，不打开分析">复制原文</button>
+    <button type="button" class="dive-go" onclick="submitDiveFromBar()">Dive it</button>
+  </div>
+</div>
+
+<!-- ===== SANDBOX OVERLAY ===== -->
+<div class="sandbox-overlay" id="sandbox-overlay"></div>
+
+<!-- ===== AI WIDGET ===== -->
+<div id="ai-widget">
+  <!-- Chat Panel -->
+  <div id="chat-panel">
+    <div class="chat-header">
+      <div class="chat-avatar">🤖</div>
+      <div class="chat-title">
+        <div class="name">数据分析助手</div>
+        <div class="status"><span class="status-dot"></span>在线 · 随时为您分析数据</div>
+      </div>
+      <div class="chat-actions">
+        <button class="chat-action-btn" onclick="newChat()" title="新对话">🔄</button>
+        <button class="chat-action-btn" onclick="toggleChat()" title="最小化">—</button>
+      </div>
+    </div>
+
+    <div id="messages">
+      <div class="welcome-msg fade-in">
+        <div class="welcome-icon">📊</div>
+        <div class="welcome-title">你好，我是数据分析助手</div>
+        <div class="welcome-sub" id="welcome-sub-main">我可以帮您分析云产品成本波动、<br>用量异常，以及定位数据变化根因。<br><span style="color:#4F6EF7;font-weight:600">Demo：</span>划选文字后可用 <strong>复制原文</strong> 或输入问题点 <strong>Dive it</strong>。<span id="mvp-bff-hint" style="display:none"><br><span style="color:#16A34A;font-weight:600">MVP：</span>本机 BFF <code>/dive</code> → <strong>Moltbot</strong>（<code>MOLTBOT_ROOT</code> + Gateway；或 <code>npm run mvp:moltbot</code>）。</span></div>
+      </div>
+    </div>
+
+    <div id="quick-prompts">
+      <div class="qp-label">💡 推荐问题</div>
+      <div class="qp-list">
+        <div class="qp-item" onclick="sendQuickPrompt('为什么昨天的资源成本涨了20%？')">
+          <span class="qp-icon">💰</span>为什么昨天的资源成本涨了 20%？
+        </div>
+        <div class="qp-item" onclick="sendQuickPrompt('本周成本最高的产品线是哪个？')">
+          <span class="qp-icon">📈</span>本周成本最高的产品线是哪个？
+        </div>
+        <div class="qp-item" onclick="sendQuickPrompt('近7天成本趋势如何？')">
+          <span class="qp-icon">📉</span>近 7 天成本趋势如何？
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="input-wrap">
+        <textarea id="msg-input" rows="1" placeholder="输入问题，如：为什么成本上涨？"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button id="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+      <div class="input-hint">回车发送 · Shift+Enter 换行</div>
+    </div>
+  </div>
+
+  <!-- Bubble Button -->
+  <button id="bubble-btn" onclick="toggleChat()">
+    <div class="bubble-pulse"></div>
+    <span class="icon-chat">💬</span>
+    <span class="icon-close">✕</span>
+  </button>
+</div>
+
+<script>
+// ===== STATE =====
+let isOpen = false;
+let isBusy = false;
+let msgCount = 0;
+/** 最近一次在成本页划词快照 */
+let lastDiveCapture = null;
+
+/** 本地 MVP：与 mvp-server 同源打开时走真实 POST /dive（见 npm run mvp） */
+const MVP_USE_BFF = new URLSearchParams(window.location.search).get('mvp') === '1';
+const BFF_DIVE_URL = '/dive';
+(function () {
+  if (MVP_USE_BFF) {
+    var h = document.getElementById('mvp-bff-hint');
+    if (h) h.style.display = 'inline';
+  }
+})();
+
+// ===== MOCK DATA =====
+const MOCK = {
+  cost20: {
+    calls: [
+      { name: 'getCostSummary', label: '成本汇总数据' },
+      { name: 'getCostByTenant', label: '租户成本明细' },
+      { name: 'getAnomalyEvents', label: '业务异常事件' }
+    ],
+    html: `<div class="ai-resp">
+      <div class="resp-summary">根据对 <strong>昨日（3月26日）</strong> 的数据分析，资源总成本 <strong>¥75,920</strong>，较前日 ¥63,073 上涨 <strong style="color:#EF4444">¥12,847（+20.3%）</strong>。找到以下 3 个根因：</div>
+
+      <div class="cause-item sev-high">
+        <div class="cause-title">🔴 1. 租户「天云科技」计算用量激增</div>
+        <div>ECS 资源用量环比 <span class="cause-pct">+185.3%</span>，贡献本次涨幅的 <span class="cause-pct">62%</span>（+¥7,965）</div>
+        <div class="cause-data">📌 数据依据：该租户昨日 09:00-22:00 持续高负载，CPU 平均使用率达 91%，疑似有大规模批量数据处理任务运行。</div>
+      </div>
+
+      <div class="cause-item sev-mid">
+        <div class="cause-title">🟠 2. 整体存储触发阶梯价格</div>
+        <div>全平台 OSS 用量突破 <span class="cause-pct">50TB 阶梯线</span>，单价从 ¥0.12/GB 升至 ¥0.15/GB，贡献涨幅 <span class="cause-pct">23%</span>（+¥2,954）</div>
+        <div class="cause-data">📌 数据依据：当日存储总量 52.3TB，超出阶梯 2.3TB，溢出部分按新单价计算。</div>
+      </div>
+
+      <div class="cause-item sev-low">
+        <div class="cause-title">🔵 3. v2.3.1 版本上线带来流量增长</div>
+        <div>昨日 14:30 发布新版本，API 调用量 <span class="cause-pct">+34%</span>，网络出流量成本增加，贡献涨幅 <span class="cause-pct">11%</span>（+¥1,412）</div>
+        <div class="cause-data">📌 数据依据：版本发布后 2 小时内流量峰值达平日 1.8 倍，属正常新版本流量爬坡。</div>
+      </div>
+
+      <hr class="resp-divider"/>
+      <div class="resp-tip">💡 <div><strong>建议：</strong>联系天云科技 CSM 确认是否有计划内业务增长；评估是否为其提供预留实例折扣，预计可降低 20-30% 成本。</div></div>
+    </div>`
+  },
+  trend: {
+    calls: [
+      { name: 'getCostTrend', label: '7日趋势数据' },
+      { name: 'getCostByProduct', label: '产品线拆分' }
+    ],
+    html: `<div class="ai-resp">
+      <div class="resp-summary"><strong>本周（3月21日-27日）成本趋势分析：</strong></div>
+
+      <div class="cause-item sev-low">
+        <div class="cause-title">📊 周累计成本：¥389,420</div>
+        <div>较上周 ¥342,180 上涨 <span class="cause-pct">+13.8%</span></div>
+        <div class="cause-data">📌 周三（3/26）出现明显峰值，与租户天云科技的激增事件高度吻合。</div>
+      </div>
+
+      <div class="cause-item" style="border-left-color:#4F6EF7">
+        <div class="cause-title">📈 按产品线拆分（本周）</div>
+        <div class="cause-data">
+          🔵 云计算 ECS：¥198,560（51%）↑ 主要增长来源<br/>
+          🟢 对象存储 OSS：¥87,340（22%）相对稳定<br/>
+          🟡 数据库 RDS：¥65,220（17%）小幅增长<br/>
+          🟣 网络带宽：¥38,300（10%）正常波动
+        </div>
+      </div>
+
+      <div class="resp-tip">💡 <div>ECS 成本占比持续扩大，建议评估是否有租户存在资源利用率偏低问题，可通过弹性伸缩策略降低浪费。</div></div>
+    </div>`
+  },
+  top: {
+    calls: [
+      { name: 'getCostByProduct', label: '产品线成本' },
+      { name: 'getCostByTenant', label: '租户成本排行' }
+    ],
+    html: `<div class="ai-resp">
+      <div class="resp-summary">本周成本最高的产品线是 <strong>云计算（ECS）</strong>，总计 <strong>¥198,560</strong>，占总成本的 51%。</div>
+
+      <div class="cause-item" style="border-left-color:#F59E0B">
+        <div class="cause-title">🏆 产品线 TOP 3</div>
+        <div class="cause-data">
+          🥇 云计算（ECS）¥198,560 — 同比 <span style="color:#EF4444">+18%</span><br/>
+          🥈 对象存储（OSS）¥87,340 — 同比 +5%<br/>
+          🥉 数据库（RDS）¥65,220 — 同比 +9%
+        </div>
+      </div>
+
+      <div class="cause-item" style="border-left-color:#4F6EF7">
+        <div class="cause-title">👥 成本 TOP 3 租户（本周）</div>
+        <div class="cause-data">
+          🔴 天云科技：¥89,230（含昨日异常激增）<br/>
+          ⚪ 星际传媒：¥54,680<br/>
+          ⚪ 远航金融：¥42,150
+        </div>
+      </div>
+
+      <div class="resp-tip">💡 <div>天云科技本周成本异常偏高，建议重点关注并与其商务团队沟通资源规划。</div></div>
+    </div>`
+  },
+  default: {
+    calls: [{ name: 'getCostSummary', label: '相关数据' }],
+    html: `<div class="ai-resp">
+      <div class="resp-summary">我已查询了相关数据。目前暂无与该问题完全匹配的精确数据，但我可以为您分析以下方向：</div>
+      <div class="cause-item" style="border-left-color:#9CA3AF">
+        <div class="cause-title">💬 建议您尝试以下问题</div>
+        <div class="cause-data">
+          · 为什么昨天的资源成本涨了20%？<br/>
+          · 本周成本最高的产品线是哪个？<br/>
+          · 近7天成本趋势如何？
+        </div>
+      </div>
+    </div>`
+  }
+};
+
+// ===== DIVE DEEP: 页面上下文 + 划词 JSON（Demo，无后端） =====
+function buildPageContext() {
+  const current = document.querySelector('.breadcrumb .current');
+  const dateBadge = document.querySelector('.date-badge');
+  const filters = Array.from(document.querySelectorAll('.content .filter-btn.active')).map(function (b) {
+    return b.textContent.trim();
+  });
+  return {
+    route: current ? current.textContent.trim() : '',
+    pageTitle: document.title,
+    dateLabel: dateBadge ? dateBadge.textContent.trim() : '',
+    activeFilters: filters,
+    url: window.location.href
+  };
+}
+
+function extractRowFromSelection(sel) {
+  if (!sel || !sel.anchorNode) return null;
+  var n = sel.anchorNode;
+  var el = n.nodeType === 1 ? n : n.parentElement;
+  if (!el || !el.closest) return null;
+  var tr = el.closest('tr');
+  if (!tr || !tr.closest('table')) return null;
+  var table = tr.closest('table');
+  var headers = Array.from(table.querySelectorAll('thead th')).map(function (th) {
+    return th.textContent.trim();
+  });
+  var cells = Array.from(tr.querySelectorAll('td')).map(function (td) {
+    return td.innerText.replace(/\s+/g, ' ').trim();
+  });
+  if (headers.length && headers.length === cells.length) {
+    return headers.map(function (h, i) {
+      return { label: h, value: cells[i] };
+    });
+  }
+  return { cells: cells };
+}
+
+function showDiveBar(text) {
+  var bar = document.getElementById('dive-bar');
+  var preview = text.length > 42 ? text.slice(0, 42) + '…' : text;
+  document.getElementById('dive-bar-text').textContent = '已选：' + preview;
+  var promptEl = document.getElementById('dive-prompt-input');
+  if (promptEl) promptEl.value = '';
+  bar.hidden = false;
+  setTimeout(function () {
+    if (promptEl && !bar.hidden) promptEl.focus();
+  }, 0);
+}
+
+function hideDiveBar() {
+  document.getElementById('dive-bar').hidden = true;
+}
+
+function handleDivePromptKey(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitDiveFromBar();
+  }
+}
+
+/** 仅复制划选纯文本（用户可能只想复制，不必 Dive） */
+function copyDiveSelectionOnly() {
+  var cap = lastDiveCapture;
+  if (!cap || !cap.selection) return;
+  navigator.clipboard.writeText(cap.selection).then(function () {
+    hideDiveBar();
+    try {
+      window.getSelection().removeAllRanges();
+    } catch (e) {}
+  }).catch(function () {});
+}
+
+/** 划词弹窗内填好问题后提交：打开助手并走分析流水线 */
+function submitDiveFromBar() {
+  if (isBusy) return;
+  var cap = lastDiveCapture;
+  if (!cap || !cap.selection) return;
+
+  isBusy = true;
+  document.getElementById('send-btn').disabled = true;
+
+  var promptEl = document.getElementById('dive-prompt-input');
+  var typed = promptEl ? promptEl.value.trim() : '';
+  var defaultQ = '请分析划选内容背后的数据原因';
+  var questionText = typed || defaultQ;
+
+  hideDiveBar();
+  if (promptEl) promptEl.value = '';
+  try {
+    window.getSelection().removeAllRanges();
+  } catch (e) {}
+
+  var dive = {
+    selection: cap.selection,
+    pageContext: buildPageContext(),
+    rowContext: cap.rowContext
+  };
+  var fullPayload = MVP_USE_BFF ? buildDivePayloadForBff(dive, questionText) : buildDivePayload(dive, questionText);
+  var userDisplay =
+    '划词：「' + dive.selection + '」\n' + (typed ? '问题：' + typed : '问题：（默认）' + defaultQ);
+
+  if (MVP_USE_BFF) {
+    if (!isOpen) {
+      toggleChat();
+      setTimeout(function () {
+        beginAssistantReplyFromBff(userDisplay, fullPayload);
+      }, 350);
+    } else {
+      beginAssistantReplyFromBff(userDisplay, fullPayload);
+    }
+    return;
+  }
+
+  if (!isOpen) {
+    toggleChat();
+    setTimeout(function () {
+      beginAssistantReply(userDisplay, dive.selection + ' ' + questionText, fullPayload);
+    }, 350);
+  } else {
+    beginAssistantReply(userDisplay, dive.selection + ' ' + questionText, fullPayload);
+  }
+}
+
+/** 仅转义 &<>，供 Markdown 内联（勿用 escapeHtml，其会把 \\n 变成 br） */
+function escapeHtmlPlain(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function inlineMdToHtml(s) {
+  var str = String(s);
+  var out = '';
+  var i = 0;
+  while (i < str.length) {
+    if (str.slice(i, i + 2) === '**') {
+      var end = str.indexOf('**', i + 2);
+      if (end !== -1) {
+        out += '<strong>' + escapeHtmlPlain(str.slice(i + 2, end)) + '</strong>';
+        i = end + 2;
+        continue;
+      }
+    }
+    var nextStar = str.indexOf('**', i);
+    var chunkEnd = nextStar === -1 ? str.length : nextStar;
+    out += escapeHtmlPlain(str.slice(i, chunkEnd));
+    i = chunkEnd;
+  }
+  return out;
+}
+
+function mdTableLinesToHtml(lines) {
+  function splitRow(line) {
+    var raw = line.trim();
+    if (raw.charAt(0) === '|') raw = raw.slice(1);
+    if (raw.slice(-1) === '|') raw = raw.slice(0, -1);
+    return raw.split('|').map(function (c) { return c.trim(); });
+  }
+  if (lines.length < 1) return '';
+  var rows = lines.map(splitRow);
+  var sep = rows[1];
+  var isSep =
+    sep &&
+    sep.length &&
+    sep.every(function (c) {
+      return /^:?-{2,}:?$/.test(c.replace(/\s/g, ''));
+    });
+  var h = '<table class="md-table">';
+  var bodyStart = 0;
+  if (isSep && rows.length >= 2) {
+    bodyStart = 2;
+    h += '<thead><tr>';
+    rows[0].forEach(function (c) {
+      h += '<th>' + inlineMdToHtml(c) + '</th>';
+    });
+    h += '</tr></thead>';
+  }
+  h += '<tbody>';
+  for (var r = bodyStart; r < rows.length; r++) {
+    h += '<tr>';
+    rows[r].forEach(function (c) {
+      h += '<td>' + inlineMdToHtml(c) + '</td>';
+    });
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  return h;
+}
+
+/** 将常见 Markdown（标题、表格、列表、分隔线、**粗体**）转为安全 HTML */
+function assistantMarkdownToHtml(raw) {
+  var text = String(raw || '').replace(/\r\n/g, '\n');
+  var lines = text.split('\n');
+  var parts = [];
+  var i = 0;
+  while (i < lines.length) {
+    var line = lines[i];
+    var t = line.trim();
+    if (t === '---' || t === '***') {
+      parts.push('<hr class="md-hr"/>');
+      i++;
+      continue;
+    }
+    if (/^###\s+/.test(line)) {
+      parts.push('<h4 class="md-h">' + inlineMdToHtml(line.replace(/^###\s+/, '')) + '</h4>');
+      i++;
+      continue;
+    }
+    if (/^##\s+/.test(line)) {
+      parts.push('<h3 class="md-h">' + inlineMdToHtml(line.replace(/^##\s+/, '')) + '</h3>');
+      i++;
+      continue;
+    }
+    if (/^#\s+/.test(line)) {
+      parts.push('<h3 class="md-h">' + inlineMdToHtml(line.replace(/^#\s+/, '')) + '</h3>');
+      i++;
+      continue;
+    }
+    if (/^\|.+\|/.test(t)) {
+      var tbl = [];
+      while (i < lines.length && /^\|.+\|/.test(lines[i].trim())) {
+        tbl.push(lines[i]);
+        i++;
+      }
+      parts.push(mdTableLinesToHtml(tbl));
+      continue;
+    }
+    if (/^(\d+)\.\s+/.test(t)) {
+      parts.push('<ol class="md-list">');
+      while (i < lines.length && /^(\d+)\.\s+/.test(lines[i].trim())) {
+        var item = lines[i].trim().replace(/^\d+\.\s+/, '');
+        parts.push('<li class="md-li">' + inlineMdToHtml(item) + '</li>');
+        i++;
+      }
+      parts.push('</ol>');
+      continue;
+    }
+    if (/^[-*]\s+/.test(t)) {
+      parts.push('<ul class="md-list">');
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        var uitem = lines[i].trim().replace(/^[-*]\s+/, '');
+        parts.push('<li class="md-li">' + inlineMdToHtml(uitem) + '</li>');
+        i++;
+      }
+      parts.push('</ul>');
+      continue;
+    }
+    if (t === '') {
+      i++;
+      continue;
+    }
+    var para = [];
+    while (i < lines.length) {
+      var L = lines[i];
+      var lt = L.trim();
+      if (lt === '') break;
+      if (lt === '---' || lt === '***') break;
+      if (/^#{1,3}\s/.test(L)) break;
+      if (/^\|.+\|/.test(lt)) break;
+      if (/^(\d+)\.\s+/.test(lt)) break;
+      if (/^[-*]\s+/.test(lt)) break;
+      para.push(L);
+      i++;
+    }
+    if (para.length) {
+      parts.push(
+        '<p class="md-p">' +
+          para
+            .map(function (pl) {
+              return inlineMdToHtml(pl);
+            })
+            .join('<br/>') +
+          '</p>'
+      );
+    }
+  }
+  var html = parts.join('');
+  return html || '<p class="md-p">' + inlineMdToHtml(text) + '</p>';
+}
+
+/** MVP：请求本机 mvp-server 的 POST /dive */
+function beginAssistantReplyFromBff(userDisplay, fullPayload) {
+  isBusy = true;
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('quick-prompts').style.display = 'none';
+  appendUserMsg(userDisplay);
+
+  var thinkingId = 'thinking-bff-' + Date.now();
+  appendThinking(thinkingId);
+
+  fetch(BFF_DIVE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(fullPayload)
+  })
+    .then(function (r) {
+      return r.json().then(function (data) {
+        return { ok: r.ok, status: r.status, data: data };
+      });
+    })
+    .then(function (_ref) {
+      removeThinking(thinkingId);
+      var data = _ref.data;
+      if (!_ref.ok) {
+        throw new Error((data && data.error) || 'HTTP ' + _ref.status);
+      }
+      var reply = (data && data.reply) || '';
+      var rid = (data && data.request_id) || '';
+      var via = (data && data.via) || '';
+      var src = (data && data.sources) || [];
+      var metaBits = [];
+      if (via) metaBits.push('via: ' + via);
+      if (rid) metaBits.push('request_id: ' + rid);
+      if (src.length && Array.isArray(src)) metaBits.push('tools: ' + src.map(function (s) { return s.tool; }).join(', '));
+      var metaBlock =
+        metaBits.length > 0
+          ? '<details class="bff-meta-details">' +
+            '<summary>来源与请求信息</summary>' +
+            '<div class="bff-meta-body">' +
+            escapeHtmlPlain(metaBits.join('\n')).replace(/\n/g, '<br/>') +
+            '</div></details>'
+          : '';
+      var bodyHtml =
+        '<div class="ai-resp"><div class="resp-markdown">' +
+        assistantMarkdownToHtml(reply) +
+        '</div>' +
+        metaBlock +
+        '</div>';
+      streamResponse(bodyHtml);
+    })
+    .catch(function (e) {
+      removeThinking(thinkingId);
+      var msg = String((e && e.message) || e);
+      streamResponse(
+        '<div class="ai-resp"><p style="color:#DC2626;font-weight:600">请求失败</p><p style="font-size:13px;color:#475569">' +
+          escapeHtml(msg) +
+          '</p><p style="font-size:12px;color:#64748B;margin-top:10px">请使用 <code>npm run mvp</code> 启动 BFF，配置 <code>CLAWBOT_URL</code> 指向本机 clawbot，并打开<br><code>http://127.0.0.1:8787/prototype/prototype_v1.0.html?mvp=1</code><br>（勿用 file://，否则无法同源请求 <code>/dive</code>）。</p></div>'
+      );
+    });
+}
+
+/**
+ * @param {string} userDisplay
+ * @param {string} intentSource
+ * @param {object|null} fullPayload — 划词时带 JSON demo；普通聊天为 null
+ */
+function beginAssistantReply(userDisplay, intentSource, fullPayload) {
+  isBusy = true;
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('quick-prompts').style.display = 'none';
+  appendUserMsg(userDisplay);
+
+  const mockKey = detectIntent(intentSource);
+  const mock = MOCK[mockKey];
+
+  let responseHtml = mock.html;
+  if (fullPayload) {
+    const jsonStr = JSON.stringify(fullPayload, null, 2);
+    responseHtml =
+      '<details class="payload-details" open><summary>Demo · 拼接后发给大模型/编排层的 JSON</summary><pre class="json-pre">' +
+      escapeHtml(jsonStr) +
+      '</pre></details><p style="font-size:12px;color:#64748B;margin:0 0 10px">以下为原型 mock：模拟「解析 JSON → 调用工具 → 分析」。</p>' +
+      responseHtml;
+  }
+
+  const thinkingId = 'thinking-' + Date.now();
+  appendThinking(thinkingId);
+
+  let delay = 1000;
+  mock.calls.forEach((call, i) => {
+    setTimeout(() => {
+      updateThinkingToToolCall(thinkingId, call, i, mock.calls.length);
+    }, delay + i * 900);
+  });
+
+  setTimeout(() => {
+    removeThinking(thinkingId);
+    streamResponse(responseHtml);
+  }, delay + mock.calls.length * 900 + 400);
+}
+
+function buildDivePayload(dive, questionText) {
+  return {
+    schema: 'dive-deep-demo/v1',
+    page: dive.pageContext,
+    selection: dive.selection,
+    rowContext: dive.rowContext,
+    question: questionText,
+    note: '真实环境可在此追加前端路由 state、用户身份、时间窗等；由编排层再调后端工具/数据库。'
+  };
+}
+
+/** 与 PRD / 扩展一致的 dive-deep/v1，供本机 mvp-server POST /dive */
+function buildDivePayloadForBff(dive, questionText) {
+  var pc = dive.pageContext || {};
+  return {
+    schema: 'dive-deep/v1',
+    selection: dive.selection,
+    question: questionText,
+    page: {
+      pageTitle: pc.pageTitle || (typeof document !== 'undefined' ? document.title : ''),
+      url: pc.url || (typeof window !== 'undefined' ? window.location.href : ''),
+      pathname: typeof window !== 'undefined' ? window.location.pathname : '',
+      hostname: typeof window !== 'undefined' ? window.location.hostname : '',
+      hash: typeof window !== 'undefined' ? window.location.hash || '' : '',
+      search: typeof window !== 'undefined' ? window.location.search || '' : '',
+      route: pc.route || '',
+      dateLabel: pc.dateLabel || '',
+      activeFilters: pc.activeFilters || []
+    },
+    rowContext: dive.rowContext,
+    client: {
+      capturedAt: new Date().toISOString(),
+      source: 'platform-prototype-mvp'
+    }
+  };
+}
+
+// ===== TOGGLE CHAT =====
+function toggleChat() {
+  isOpen = !isOpen;
+  const panel = document.getElementById('chat-panel');
+  const btn = document.getElementById('bubble-btn');
+  panel.classList.toggle('open', isOpen);
+  btn.classList.toggle('open', isOpen);
+
+  if (isOpen) {
+    setTimeout(() => {
+      const input = document.getElementById('msg-input');
+      input.focus();
+    }, 300);
+  }
+}
+
+// ===== NEW CHAT =====
+function newChat() {
+  const messages = document.getElementById('messages');
+  messages.innerHTML = `
+    <div class="welcome-msg fade-in">
+      <div class="welcome-icon">📊</div>
+      <div class="welcome-title">新对话已开始</div>
+      <div class="welcome-sub">请继续提问，我随时为您分析数据。</div>
+    </div>`;
+  document.getElementById('quick-prompts').style.display = '';
+  isBusy = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('msg-input').focus();
+}
+
+// ===== SEND QUICK PROMPT =====
+function sendQuickPrompt(text) {
+  document.getElementById('msg-input').value = text;
+  sendMessage();
+}
+
+// ===== HANDLE KEY =====
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ===== AUTO RESIZE =====
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+// ===== SEND MESSAGE =====
+function sendMessage() {
+  if (isBusy) return;
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  beginAssistantReply(text, text, null);
+}
+
+// ===== DETECT INTENT =====
+function detectIntent(text) {
+  const t = text;
+  if (t.includes('天云') || t.includes('22,340') || t.includes('22340') || t.includes('185')) return 'cost20';
+  if (t.includes('75,920') || t.includes('75920')) return 'cost20';
+  if (t.includes('20%') || (t.includes('涨') && t.includes('成本')) || (t.includes('为什么') && t.includes('成本'))) return 'cost20';
+  if (t.includes('趋势') || t.includes('近7') || t.includes('7天') || t.includes('本周')) return 'trend';
+  if (t.includes('最高') || t.includes('TOP') || t.includes('哪个')) return 'top';
+  return 'default';
+}
+
+// ===== APPEND USER MSG =====
+function appendUserMsg(text) {
+  const messages = document.getElementById('messages');
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  const el = document.createElement('div');
+  el.className = 'msg user';
+  el.innerHTML = `
+    <div class="msg-avatar user">我</div>
+    <div>
+      <div class="msg-bubble">${escapeHtml(text)}</div>
+      <div class="msg-time" style="text-align:right">${time}</div>
+    </div>`;
+  messages.appendChild(el);
+  scrollToBottom();
+}
+
+// ===== APPEND THINKING =====
+function appendThinking(id) {
+  const messages = document.getElementById('messages');
+  const el = document.createElement('div');
+  el.className = 'msg ai';
+  el.id = id;
+  el.innerHTML = `
+    <div class="msg-avatar ai">🤖</div>
+    <div>
+      <div class="msg-bubble">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>`;
+  messages.appendChild(el);
+  scrollToBottom();
+}
+
+// ===== UPDATE THINKING TO TOOL CALL =====
+function updateThinkingToToolCall(id, call, index, total) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const bubble = el.querySelector('.msg-bubble');
+
+  if (index === 0) {
+    bubble.innerHTML = '';
+  }
+
+  const toolEl = document.createElement('div');
+  toolEl.className = 'tool-call';
+  toolEl.id = 'tool-' + index;
+  toolEl.innerHTML = `<div class="tool-spinner"></div><span>正在调用：${call.label}（${call.name}）</span>`;
+  bubble.appendChild(toolEl);
+
+  // Mark previous as done
+  if (index > 0) {
+    const prevTool = bubble.querySelector('#tool-' + (index - 1));
+    if (prevTool) {
+      prevTool.querySelector('.tool-spinner').style.display = 'none';
+      prevTool.innerHTML = `<span class="tool-done">✓</span><span style="color:#374151;">${prevTool.querySelector('span:last-child').textContent}</span>`;
+    }
+  }
+
+  // If last, mark as done after delay
+  if (index === total - 1) {
+    setTimeout(() => {
+      toolEl.querySelector('.tool-spinner').style.display = 'none';
+      toolEl.innerHTML = `<span class="tool-done">✓</span><span style="color:#374151;">${call.label}（${call.name}）</span>`;
+    }, 700);
+  }
+
+  scrollToBottom();
+}
+
+// ===== REMOVE THINKING =====
+function removeThinking(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ===== STREAM RESPONSE =====
+function streamResponse(html) {
+  const messages = document.getElementById('messages');
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'msg ai fade-in';
+
+  const bubbleContainer = document.createElement('div');
+
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar ai';
+  avatar.textContent = '🤖';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.style.maxWidth = '88%';
+
+  bubbleContainer.appendChild(bubble);
+
+  wrapper.appendChild(avatar);
+  wrapper.appendChild(bubbleContainer);
+  messages.appendChild(wrapper);
+
+  // Insert full HTML at once with a subtle fade-in effect
+  // (For prototype, we simulate streaming by revealing sections)
+  bubble.style.opacity = '0';
+  bubble.innerHTML = html;
+
+  let opacity = 0;
+  const fadeIn = setInterval(() => {
+    opacity += 0.08;
+    bubble.style.opacity = Math.min(opacity, 1);
+    if (opacity >= 1) {
+      clearInterval(fadeIn);
+      // Add action buttons
+      const actions = document.createElement('div');
+      actions.className = 'msg-actions';
+      actions.innerHTML = `
+        <button class="msg-action-btn" onclick="copyResponse(this)">📋 复制</button>
+        <button class="msg-action-btn">👍 有帮助</button>
+        <button class="msg-action-btn">🔄 重新分析</button>`;
+      bubbleContainer.appendChild(actions);
+
+      const timeEl = document.createElement('div');
+      timeEl.className = 'msg-time';
+      timeEl.textContent = time;
+      bubbleContainer.appendChild(timeEl);
+
+      isBusy = false;
+      document.getElementById('send-btn').disabled = false;
+      document.getElementById('msg-input').focus();
+    }
+    scrollToBottom();
+  }, 30);
+}
+
+// ===== COPY RESPONSE =====
+function copyResponse(btn) {
+  const bubble = btn.closest('div').previousElementSibling;
+  const text = bubble.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ 已复制';
+    setTimeout(() => { btn.textContent = '📋 复制'; }, 2000);
+  });
+}
+
+// ===== SCROLL TO BOTTOM =====
+function scrollToBottom() {
+  const messages = document.getElementById('messages');
+  messages.scrollTop = messages.scrollHeight;
+}
+
+// ===== ESCAPE HTML =====
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+// ===== FOCUS MODE (URL params) =====
+(function initFocusMode() {
+  const params = new URLSearchParams(window.location.search);
+  const focus = params.get('focus');
+  const sandbox = params.get('sandbox') === 'true';
+
+  if (!sandbox || !focus) return;
+
+  document.body.classList.add('focus-mode');
+  document.getElementById('sandbox-overlay').style.pointerEvents = 'auto';
+
+  if (focus === 'bubble') {
+    document.getElementById('bubble-btn').classList.add('focus-highlight');
+  } else if (focus === 'chat') {
+    toggleChat();
+    document.getElementById('chat-panel').classList.add('focus-highlight');
+    document.getElementById('bubble-btn').classList.add('focus-highlight');
+  } else if (focus === 'analysis') {
+    toggleChat();
+    document.getElementById('chat-panel').classList.add('focus-highlight');
+    document.getElementById('bubble-btn').classList.add('focus-highlight');
+    // Auto-trigger demo
+    setTimeout(() => sendQuickPrompt('为什么昨天的资源成本涨了20%？'), 600);
+  }
+})();
+
+// ===== HASH ROUTING =====
+(function initHash() {
+  const hash = window.location.hash;
+  if (hash === '#chat' || hash === '#analysis') {
+    setTimeout(() => {
+      if (!isOpen) toggleChat();
+      if (hash === '#analysis') {
+        setTimeout(() => sendQuickPrompt('为什么昨天的资源成本涨了20%？'), 400);
+      }
+    }, 500);
+  }
+})();
+
+// ===== NAV ITEMS INTERACTIVE =====
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', function() {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// ===== FILTER BUTTONS =====
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const siblings = this.parentElement.querySelectorAll('.filter-btn');
+    siblings.forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// ===== 划词检测（仅主内容区） =====
+document.addEventListener('mouseup', function (e) {
+  // 在 Dive 弹窗内点输入框/按钮时，页面选区常为空，不能据此 hide（否则会闪一下就关）
+  if (e.target && e.target.closest && e.target.closest('#dive-bar')) return;
+
+  const sel = window.getSelection();
+  const raw = sel ? sel.toString() : '';
+  const txt = raw.trim();
+  if (!txt || txt.length > 800) {
+    hideDiveBar();
+    return;
+  }
+  const anchor = sel.anchorNode;
+  const el = anchor && anchor.nodeType === 1 ? anchor : anchor && anchor.parentElement;
+  if (!el || !el.closest || !el.closest('.content')) {
+    hideDiveBar();
+    return;
+  }
+  lastDiveCapture = {
+    selection: txt,
+    rowContext: extractRowFromSelection(sel)
+  };
+  showDiveBar(txt);
+});
+
+document.addEventListener('selectionchange', function () {
+  const s = window.getSelection();
+  const t = s ? s.toString().trim() : '';
+  if (t) return;
+  // 焦点在弹窗里时，浏览器会清空页面划选，不代表用户要关闭弹窗
+  const ae = document.activeElement;
+  if (ae && ae.closest && ae.closest('#dive-bar')) return;
+  hideDiveBar();
+});
+</script>
+</body>
+</html>

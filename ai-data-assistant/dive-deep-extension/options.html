@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dive Deep 设置</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; max-width: 520px; margin: 24px; color: #1f2937; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p, .hint { color: #6b7280; font-size: 13px; margin: 0 0 14px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+    input[type="url"], input[type="text"] {
+      width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e5e7eb;
+      border-radius: 8px; font-size: 13px; font-family: ui-monospace, monospace;
+    }
+    button {
+      margin-top: 14px; padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
+      background: linear-gradient(135deg, #4f6ef7, #7c3aed); color: #fff; font-weight: 600;
+    }
+    #status { margin-top: 12px; font-size: 13px; color: #059669; min-height: 1.2em; }
+    .warn {
+      margin-top: 18px; padding: 12px; background: #fef3c7; border: 1px solid #fcd34d;
+      border-radius: 8px; font-size: 12px; color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <h1>BFF 地址（仅 ASCII）</h1>
+  <p>请<strong>手打</strong>下面示例这一行，或只从浏览器地址栏复制，<strong>不要</strong>从 Word / PDF 粘贴（易含弯引号 U+2018，会导致请求失败）。</p>
+
+  <label for="bffUrl">POST 接口完整 URL</label>
+  <input id="bffUrl" type="text" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:8787/dive" />
+
+  <button id="save" type="button">保存</button>
+  <div id="status"></div>
+
+  <div class="warn">
+    保存前会自动去掉所有<strong>非英文字符</strong>（仅保留 ASCII），专杀「弯引号」问题。若端口不是 8787 请相应修改。
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>
